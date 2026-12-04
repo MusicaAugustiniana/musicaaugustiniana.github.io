@@ -1,40 +1,404 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>My Sheet Music Library</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sheet Music Archive</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <!-- PDF.js for automatic first-page thumbnails -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
+    :root {
+      --bg-dark: #140507;
+      --crimson: #6b0f1a;
+      --crimson-light: #8f1625;
+      --gold: #d4af37;
+      --gold-light: #f3e5ab;
+      --card-bg: #1f080c;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: Arial, sans-serif;
-      max-width: 700px;
-      margin: 40px auto;
-      padding: 20px;
+      margin: 0;
+      padding: 40px 20px;
+      background: radial-gradient(circle at top, #2e080d 0%, var(--bg-dark) 75%);
+      color: var(--gold-light);
+      font-family: 'Lora', Georgia, serif;
+      min-height: 100vh;
     }
-    h1 { color: #333; }
-    .song {
-      padding: 15px;
-      border-bottom: 1px solid #ddd;
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      padding-bottom: 25px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+    }
+
+    h1 {
+      font-family: 'Cinzel', serif;
+      color: var(--gold);
+      font-size: 2.3rem;
+      letter-spacing: 2px;
+      margin: 0 0 8px 0;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    }
+
+    .subtitle {
+      font-style: italic;
+      color: rgba(243, 229, 171, 0.75);
+      margin: 0;
+    }
+
+    /* Controls: Search + View Switcher */
+    .controls {
       display: flex;
-      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
     }
-    a {
-      background-color: #0969da;
-      color: white;
-      padding: 8px 14px;
+
+    input {
+      flex: 1;
+      min-width: 220px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-family: 'Lora', serif;
+      background-color: var(--card-bg);
+      color: var(--gold-light);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      border-radius: 8px;
+      outline: none;
+    }
+
+    input::placeholder { color: rgba(243, 229, 171, 0.45); }
+    input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.2);
+    }
+
+    .view-toggle {
+      display: flex;
+      background: var(--card-bg);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .toggle-btn {
+      background: transparent;
+      color: var(--gold-light);
+      border: none;
+      padding: 12px 18px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active {
+      background: linear-gradient(135deg, var(--crimson-light), var(--crimson));
+      color: var(--gold);
+      box-shadow: inset 0 0 0 1px var(--gold);
+    }
+
+    /* Shared Card Styles */
+    .song {
+      background: linear-gradient(145deg, var(--card-bg), #290a0f);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .song:hover {
+      transform: translateY(-3px);
+      border-color: var(--gold);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .preview-box {
+      background: #fffdf9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview-box canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    .preview-placeholder {
+      color: #6b0f1a;
+      font-family: 'Cinzel', serif;
+      font-size: 0.75rem;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .song-title {
+      font-weight: 600;
+      color: #fff8e7;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--crimson-light), var(--crimson));
+      color: var(--gold-light);
+      border: 1px solid var(--gold);
+      padding: 9px 16px;
       text-decoration: none;
+      border-radius: 6px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+      text-align: center;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: var(--gold);
+      color: var(--bg-dark);
+    }
+
+    /* GRID (ICON) LAYOUT */
+    #song-list.grid-view {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 22px;
+    }
+
+    #song-list.grid-view .song {
+      display: flex;
+      flex-direction: column;
+      border-top: 3px solid var(--gold);
+    }
+
+    #song-list.grid-view .preview-box {
+      height: 240px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+    }
+
+    #song-list.grid-view .song-info {
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1;
+      gap: 12px;
+    }
+
+    #song-list.grid-view .song-title {
+      font-size: 1.05rem;
+      line-height: 1.35;
+    }
+
+    /* LIST LAYOUT */
+    #song-list.list-view {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    #song-list.list-view .song {
+      display: flex;
+      align-items: center;
+      border-left: 4px solid var(--gold);
+      padding: 10px 18px 10px 10px;
+      gap: 18px;
+    }
+
+    #song-list.list-view .preview-box {
+      width: 58px;
+      height: 76px;
       border-radius: 5px;
+      border: 1px solid var(--gold);
+      flex-shrink: 0;
+    }
+
+    #song-list.list-view .song-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 1;
+      gap: 15px;
+    }
+
+    #song-list.list-view .song-title {
+      font-size: 1.1rem;
+    }
+
+    .status {
+      text-align: center;
+      padding: 30px;
+      color: rgba(243, 229, 171, 0.7);
+      font-style: italic;
+      grid-column: 1 / -1;
     }
   </style>
 </head>
 <body>
 
-  <h1>My Sheet Music Library</h1>
-  <p>Click a piece below to view or download the PDF.</p>
+  <div class="container">
+    <header>
+      <h1>Sheet Music Library</h1>
+      <p class="subtitle">Digital Score Collection</p>
+    </header>
 
-  <!-- SONG 1 -->
-  <div class="song">
-    <span><strong>My Favorite Song</strong> - Composer Name</span>
-    <a href="PAGLAMIG NG HANGIN.pdf" target="_blank">Open PDF</a>
+    <div class="controls">
+      <input type="text" id="search" placeholder="Search scores by title..." onkeyup="filterSongs()">
+      <div class="view-toggle">
+        <button id="btn-grid" class="toggle-btn active" onclick="setView('grid')">Grid View</button>
+        <button id="btn-list" class="toggle-btn" onclick="setView('list')">List View</button>
+      </div>
+    </div>
+
+    <div id="song-list" class="grid-view">
+      <div class="status">Loading your repertoire...</div>
+    </div>
   </div>
+
+  <script>
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    function setView(view) {
+      const list = document.getElementById("song-list");
+      const btnGrid = document.getElementById("btn-grid");
+      const btnList = document.getElementById("btn-list");
+
+      if (view === "grid") {
+        list.className = "grid-view";
+        btnGrid.classList.add("active");
+        btnList.classList.remove("active");
+      } else {
+        list.className = "list-view";
+        btnList.classList.add("active");
+        btnGrid.classList.remove("active");
+      }
+      localStorage.setItem("sheetView", view);
+    }
+
+    // Render Page 1 of each PDF onto a canvas thumbnail
+    async function renderThumbnail(pdfUrl, container) {
+      if (!window.pdfjsLib) {
+        container.innerHTML = '<div class="preview-placeholder">PDF Score</div>';
+        return;
+      }
+
+      try {
+        const loadingTask = pdfjsLib.getDocument(pdfUrl);
+        const pdf = await loadingTask.promise;
+        const page = await pdf.getPage(1);
+
+        const viewport = page.getViewport({ scale: 0.6 });
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+
+        await page.render({ canvasContext: context, viewport: viewport }).promise;
+        container.innerHTML = "";
+        container.appendChild(canvas);
+      } catch (err) {
+        container.innerHTML = '<div class="preview-placeholder">PDF Score</div>';
+      }
+    }
+
+    async function loadSheets() {
+      const savedView = localStorage.getItem("sheetView") || "grid";
+      setView(savedView);
+
+      const list = document.getElementById("song-list");
+      try {
+        const response = await fetch("sheets.json?t=" + new Date().getTime());
+        if (!response.ok) throw new Error("Not found");
+
+        const files = await response.json();
+        list.innerHTML = "";
+
+        if (files.length === 0) {
+          list.innerHTML = '<div class="status">No PDF scores uploaded yet.</div>';
+          return;
+        }
+
+        files.forEach(filename => {
+          const baseName = filename.split("/").pop();
+          const cleanTitle = baseName
+            .replace(/\.pdf$/i, "")
+            .replace(/[-_]/g, " ")
+            .replace(/\b\w/g, char => char.toUpperCase());
+
+          const encodedUrl = encodeURI(filename);
+
+          const div = document.createElement("div");
+          div.className = "song";
+          div.innerHTML = `
+            <a href="${encodedUrl}" target="_blank" class="preview-box">
+              <div class="preview-placeholder">Loading Preview...</div>
+            </a>
+            <div class="song-info">
+              <span class="song-title">${cleanTitle}</span>
+              <a class="btn" href="${encodedUrl}" target="_blank">Open Score</a>
+            </div>
+          `;
+          list.appendChild(div);
+
+          // Generate the sheet music preview image
+          const previewBox = div.querySelector(".preview-box");
+          renderThumbnail(encodedUrl, previewBox);
+        });
+      } catch (error) {
+        list.innerHTML = '<div class="status">Waiting for first PDF upload to generate the catalog...</div>';
+      }
+    }
+
+    function filterSongs() {
+      const query = document.getElementById("search").value.toLowerCase().trim();
+      const cards = document.querySelectorAll("#song-list .song");
+      let visibleCount = 0;
+
+      cards.forEach(card => {
+        const title = card.querySelector(".song-title").textContent.toLowerCase();
+        const match = title.includes(query);
+        card.style.display = match ? "" : "none";
+        if (match) visibleCount++;
+      });
+
+      let emptyMsg = document.getElementById("no-results");
+      if (cards.length > 0 && visibleCount === 0) {
+        if (!emptyMsg) {
+          emptyMsg = document.createElement("div");
+          emptyMsg.id = "no-results";
+          emptyMsg.className = "status";
+          emptyMsg.textContent = "No matching scores found.";
+          document.getElementById("song-list").appendChild(emptyMsg);
+        }
+      } else if (emptyMsg) {
+        emptyMsg.remove();
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", loadSheets);
+  </script>
 
 </body>
 </html>
