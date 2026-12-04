@@ -4,9 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sheet Music Archive</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
   <!-- PDF.js for automatic first-page thumbnails -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
@@ -23,54 +20,57 @@
 
     body {
       margin: 0;
-      padding: 40px 20px;
+      padding: 20px 12px 32px;
       background: radial-gradient(circle at top, #2e080d 0%, var(--bg-dark) 75%);
       color: var(--gold-light);
-      font-family: 'Lora', Georgia, serif;
+      font-family: 'Century Gothic', 'Futura', 'Trebuchet MS', sans-serif;
       min-height: 100vh;
     }
 
     .container {
-      max-width: 960px;
-      margin: 0 auto;
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
     }
 
     header {
       text-align: center;
-      padding-bottom: 25px;
-      margin-bottom: 28px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
       border-bottom: 1px solid rgba(212, 175, 55, 0.35);
     }
 
     h1 {
-      font-family: 'Cinzel', serif;
+      font-family: 'Century Gothic', 'Futura', 'Trebuchet MS', sans-serif;
       color: var(--gold);
-      font-size: 2.3rem;
-      letter-spacing: 2px;
-      margin: 0 0 8px 0;
+      font-size: 2.15rem;
+      letter-spacing: 1.5px;
+      margin: 0 0 6px 0;
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
     }
 
     .subtitle {
       font-style: italic;
-      color: rgba(243, 229, 171, 0.75);
+      color: rgba(243, 229, 171, 0.78);
       margin: 0;
+      font-size: 0.95rem;
     }
 
-    /* Controls: Search + View Switcher */
+    /* Controls: Search + View Switcher + Other Music Sheets */
     .controls {
       display: flex;
-      gap: 12px;
-      margin-bottom: 28px;
+      gap: 10px;
+      margin-bottom: 16px;
       flex-wrap: wrap;
+      align-items: center;
     }
 
     input {
       flex: 1;
       min-width: 220px;
-      padding: 13px 18px;
-      font-size: 16px;
-      font-family: 'Lora', serif;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-family: 'Century Gothic', 'Futura', 'Trebuchet MS', sans-serif;
       background-color: var(--card-bg);
       color: var(--gold-light);
       border: 1px solid rgba(212, 175, 55, 0.45);
@@ -96,10 +96,10 @@
       background: transparent;
       color: var(--gold-light);
       border: none;
-      padding: 12px 18px;
-      font-family: 'Cinzel', serif;
+      padding: 12px 16px;
+      font-family: 'Century Gothic', 'Futura', 'Trebuchet MS', sans-serif;
       font-size: 0.85rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
       transition: all 0.2s;
     }
@@ -144,28 +144,32 @@
 
     .preview-placeholder {
       color: #6b0f1a;
-      font-family: 'Cinzel', serif;
-      font-size: 0.75rem;
+      font-family: 'Century Gothic', 'Futura', 'Trebuchet MS', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
       text-align: center;
       padding: 8px;
     }
 
     .song-title {
-      font-weight: 600;
+      font-weight: 700;
       color: #fff8e7;
     }
 
     .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       background: linear-gradient(135deg, var(--crimson-light), var(--crimson));
       color: var(--gold-light);
       border: 1px solid var(--gold);
-      padding: 9px 16px;
+      padding: 11px 16px;
       text-decoration: none;
       border-radius: 6px;
-      font-family: 'Cinzel', serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.8px;
+      font-family: 'Century Gothic', 'Futura', 'Trebuchet MS', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
       text-align: center;
       white-space: nowrap;
       transition: all 0.2s ease;
@@ -176,11 +180,11 @@
       color: var(--bg-dark);
     }
 
-    /* GRID (ICON) LAYOUT */
+    /* GRID (ICON) LAYOUT — Bigger boxes, tighter gaps, full width */
     #song-list.grid-view {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
     }
 
     #song-list.grid-view .song {
@@ -190,17 +194,17 @@
     }
 
     #song-list.grid-view .preview-box {
-      height: 240px;
+      height: 300px;
       border-bottom: 1px solid rgba(212, 175, 55, 0.35);
     }
 
     #song-list.grid-view .song-info {
-      padding: 15px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       flex: 1;
-      gap: 12px;
+      gap: 10px;
     }
 
     #song-list.grid-view .song-title {
@@ -212,20 +216,20 @@
     #song-list.list-view {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 10px;
     }
 
     #song-list.list-view .song {
       display: flex;
       align-items: center;
       border-left: 4px solid var(--gold);
-      padding: 10px 18px 10px 10px;
-      gap: 18px;
+      padding: 10px 16px 10px 10px;
+      gap: 14px;
     }
 
     #song-list.list-view .preview-box {
-      width: 58px;
-      height: 76px;
+      width: 62px;
+      height: 82px;
       border-radius: 5px;
       border: 1px solid var(--gold);
       flex-shrink: 0;
@@ -236,16 +240,16 @@
       align-items: center;
       justify-content: space-between;
       flex: 1;
-      gap: 15px;
+      gap: 14px;
     }
 
     #song-list.list-view .song-title {
-      font-size: 1.1rem;
+      font-size: 1.08rem;
     }
 
     .status {
       text-align: center;
-      padding: 30px;
+      padding: 24px;
       color: rgba(243, 229, 171, 0.7);
       font-style: italic;
       grid-column: 1 / -1;
@@ -266,6 +270,9 @@
         <button id="btn-grid" class="toggle-btn active" onclick="setView('grid')">Grid View</button>
         <button id="btn-list" class="toggle-btn" onclick="setView('list')">List View</button>
       </div>
+      <a class="btn" href="PASTE_YOUR_GOOGLE_DRIVE_FOLDER_LINK" target="_blank" rel="noopener noreferrer">
+        Other Music Sheets
+      </a>
     </div>
 
     <div id="song-list" class="grid-view">
@@ -279,6 +286,19 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
+
+    const thumbnailObserver = new IntersectionObserver(
+      entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const box = entry.target;
+          const url = box.dataset.pdfUrl;
+          thumbnailObserver.unobserve(box);
+          if (url) renderThumbnail(url, box);
+        });
+      },
+      { rootMargin: "150px" }
+    );
 
     function setView(view) {
       const list = document.getElementById("song-list");
@@ -309,7 +329,7 @@
         const pdf = await loadingTask.promise;
         const page = await pdf.getPage(1);
 
-        const viewport = page.getViewport({ scale: 0.6 });
+        const viewport = page.getViewport({ scale: 0.4 });
         const canvas = document.createElement("canvas");
         const context = canvas.getContext("2d");
         canvas.height = viewport.height;
@@ -329,42 +349,59 @@
 
       const list = document.getElementById("song-list");
       try {
-        const response = await fetch("sheets.json?t=" + new Date().getTime());
-        if (!response.ok) throw new Error("Not found");
+        const [repoRes, driveRes] = await Promise.all([
+          fetch("sheets.json?t=" + new Date().getTime()),
+          fetch("drive-sheets.json?t=" + new Date().getTime())
+        ]);
 
-        const files = await response.json();
+        const repoFiles = repoRes.ok ? await repoRes.json() : [];
+        const driveFiles = driveRes.ok ? await driveRes.json() : [];
+
+        const combinedItems = [
+          ...repoFiles.map(filename => ({ source: "github", filename })),
+          ...driveFiles
+            .filter(item => item && item.driveId)
+            .map(item => ({ source: "drive", title: item.title, driveId: item.driveId }))
+        ];
+
         list.innerHTML = "";
 
-        if (files.length === 0) {
+        if (combinedItems.length === 0) {
           list.innerHTML = '<div class="status">No PDF scores uploaded yet.</div>';
           return;
         }
 
-        files.forEach(filename => {
-          const baseName = filename.split("/").pop();
-          const cleanTitle = baseName
-            .replace(/\.pdf$/i, "")
-            .replace(/[-_]/g, " ")
-            .replace(/\b\w/g, char => char.toUpperCase());
+        combinedItems.forEach(entry => {
+          const isDrive = entry.source === "drive";
+          const baseName = isDrive ? "" : String(entry.filename).split("/").pop();
 
-          const encodedUrl = encodeURI(filename);
+          const title = isDrive
+            ? (entry.title || "Untitled Drive Score")
+            : baseName
+                .replace(/\.pdf$/i, "")
+                .replace(/[-_]/g, " ")
+                .replace(/\b\w/g, char => char.toUpperCase());
+
+          const scoreUrl = isDrive
+            ? `https://drive.google.com/file/d/${encodeURIComponent(entry.driveId)}/preview`
+            : encodeURI(entry.filename);
 
           const div = document.createElement("div");
           div.className = "song";
           div.innerHTML = `
-            <a href="${encodedUrl}" target="_blank" class="preview-box">
-              <div class="preview-placeholder">Loading Preview...</div>
+            <a href="${scoreUrl}" target="_blank" rel="noopener noreferrer" class="preview-box" ${!isDrive ? `data-pdf-url="${scoreUrl}"` : ""}>
+              <div class="preview-placeholder">${isDrive ? "Google Drive PDF" : "Loading Preview..."}</div>
             </a>
             <div class="song-info">
-              <span class="song-title">${cleanTitle}</span>
-              <a class="btn" href="${encodedUrl}" target="_blank">Open Score</a>
+              <span class="song-title">${title}</span>
+              <a class="btn" href="${scoreUrl}" target="_blank" rel="noopener noreferrer">Open Score</a>
             </div>
           `;
           list.appendChild(div);
 
-          // Generate the sheet music preview image
-          const previewBox = div.querySelector(".preview-box");
-          renderThumbnail(encodedUrl, previewBox);
+          if (!isDrive) {
+            thumbnailObserver.observe(div.querySelector(".preview-box"));
+          }
         });
       } catch (error) {
         list.innerHTML = '<div class="status">Waiting for first PDF upload to generate the catalog...</div>';
