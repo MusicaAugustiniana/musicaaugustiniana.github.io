@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - '**.pdf'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -14,17 +15,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Generate sheets.json
         run: |
           python3 -c '
           import os, json
-          pdfs = sorted([f for f in os.listdir(".") if f.lower().endswith(".pdf")])
-          with open("sheets.json", "w") as out:
+          pdfs = []
+          for root, _, files in os.walk("."):
+              if ".git" in root.split(os.sep):
+                  continue
+              for f in files:
+                  if f.lower().endswith(".pdf"):
+                      rel_path = os.path.relpath(os.path.join(root, f), ".").replace(os.sep, "/")
+                      pdfs.append(rel_path)
+          pdfs.sort(key=str.lower)
+          with open("sheets.json", "w", encoding="utf-8") as out:
               json.dump(pdfs, out, indent=2)
           '
+
       - name: Commit sheets.json
         run: |
           git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@https://github.com"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sheets.json
           git diff --quiet && git diff --staged --quiet || (git commit -m "Auto-update sheet music list" && git push)
