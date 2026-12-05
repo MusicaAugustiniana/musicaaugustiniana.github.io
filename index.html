@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Liturgical Music Sheets</title>
-  <!-- PDF.js for automatic first-page thumbnails -->
+  <title>Sheet Music Archive</title>
+  <!-- PDF.js for automatic first-page thumbnails and multi-page modal viewing -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
@@ -132,6 +132,7 @@
       justify-content: center;
       position: relative;
       overflow: hidden;
+      cursor: pointer;
     }
 
     .preview-box canvas {
@@ -172,6 +173,7 @@
       letter-spacing: 0.6px;
       text-align: center;
       white-space: nowrap;
+      cursor: pointer;
       transition: all 0.2s ease;
     }
 
@@ -254,188 +256,82 @@
       font-style: italic;
       grid-column: 1 / -1;
     }
+
+    /* Modal Score Viewer */
+    #scoreModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 999;
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-box {
+      background: #1f080c;
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 980px;
+      height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+      gap: 12px;
+    }
+
+    #modalTitle {
+      font-weight: 700;
+      color: var(--gold);
+      font-size: 1rem;
+    }
+
+    #modalBody {
+      flex: 1;
+      overflow: auto;
+      background: #140507;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    #modalBody canvas {
+      max-width: 100%;
+      height: auto;
+      background: #fffdf9;
+      border-radius: 4px;
+    }
+
+    #modalBody iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 6px;
+    }
   </style>
 </head>
 <body>
 
   <div class="container">
     <header>
-      <h1>Musica Augustiniana</h1>
-      <p class="subtitle">Collections of Religious and Liturgical Songs</p>
+      <h1>Sheet Music Library</h1>
+      <p class="subtitle">Digital Score Collection</p>
     </header>
 
     <div class="controls">
       <input type="text" id="search" placeholder="Search scores by title..." onkeyup="filterSongs()">
       <div class="view-toggle">
         <button id="btn-grid" class="toggle-btn active" onclick="setView('grid')">Grid View</button>
-        <button id="btn-list" class="toggle-btn" onclick="setView('list')">List View</button>
-      </div>
-      <a class="btn" href="PASTE_YOUR_GOOGLE_DRIVE_FOLDER_LINK" target="_blank" rel="noopener noreferrer">
-        Other Music Sheets
-      </a>
-    </div>
-
-    <div id="song-list" class="grid-view">
-      <div class="status">Loading your repertoire...</div>
-    </div>
-  </div>
-
-  <script>
-    // Configure PDF.js worker
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    }
-
-    const thumbnailObserver = new IntersectionObserver(
-      entries => {
-        entries.forEach(entry => {
-          if (!entry.isIntersecting) return;
-          const box = entry.target;
-          const url = box.dataset.pdfUrl;
-          thumbnailObserver.unobserve(box);
-          if (url) renderThumbnail(url, box);
-        });
-      },
-      { rootMargin: "150px" }
-    );
-
-    function setView(view) {
-      const list = document.getElementById("song-list");
-      const btnGrid = document.getElementById("btn-grid");
-      const btnList = document.getElementById("btn-list");
-
-      if (view === "grid") {
-        list.className = "grid-view";
-        btnGrid.classList.add("active");
-        btnList.classList.remove("active");
-      } else {
-        list.className = "list-view";
-        btnList.classList.add("active");
-        btnGrid.classList.remove("active");
-      }
-      localStorage.setItem("sheetView", view);
-    }
-
-    // Render Page 1 of each PDF onto a canvas thumbnail
-    async function renderThumbnail(pdfUrl, container) {
-      if (!window.pdfjsLib) {
-        container.innerHTML = '<div class="preview-placeholder">PDF Score</div>';
-        return;
-      }
-
-      try {
-        const loadingTask = pdfjsLib.getDocument(pdfUrl);
-        const pdf = await loadingTask.promise;
-        const page = await pdf.getPage(1);
-
-        const viewport = page.getViewport({ scale: 0.4 });
-        const canvas = document.createElement("canvas");
-        const context = canvas.getContext("2d");
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
-
-        await page.render({ canvasContext: context, viewport: viewport }).promise;
-        container.innerHTML = "";
-        container.appendChild(canvas);
-      } catch (err) {
-        container.innerHTML = '<div class="preview-placeholder">PDF Score</div>';
-      }
-    }
-
-    async function loadSheets() {
-      const savedView = localStorage.getItem("sheetView") || "grid";
-      setView(savedView);
-
-      const list = document.getElementById("song-list");
-      try {
-        const [repoRes, driveRes] = await Promise.all([
-          fetch("sheets.json?t=" + new Date().getTime()),
-          fetch("drive-sheets.json?t=" + new Date().getTime())
-        ]);
-
-        const repoFiles = repoRes.ok ? await repoRes.json() : [];
-        const driveFiles = driveRes.ok ? await driveRes.json() : [];
-
-        const combinedItems = [
-          ...repoFiles.map(filename => ({ source: "github", filename })),
-          ...driveFiles
-            .filter(item => item && item.driveId)
-            .map(item => ({ source: "drive", title: item.title, driveId: item.driveId }))
-        ];
-
-        list.innerHTML = "";
-
-        if (combinedItems.length === 0) {
-          list.innerHTML = '<div class="status">No PDF scores uploaded yet.</div>';
-          return;
-        }
-
-        combinedItems.forEach(entry => {
-          const isDrive = entry.source === "drive";
-          const baseName = isDrive ? "" : String(entry.filename).split("/").pop();
-
-          const title = isDrive
-            ? (entry.title || "Untitled Drive Score")
-            : baseName
-                .replace(/\.pdf$/i, "")
-                .replace(/[-_]/g, " ")
-                .replace(/\b\w/g, char => char.toUpperCase());
-
-          const scoreUrl = isDrive
-            ? `https://drive.google.com/file/d/${encodeURIComponent(entry.driveId)}/preview`
-            : encodeURI(entry.filename);
-
-          const div = document.createElement("div");
-          div.className = "song";
-          div.innerHTML = `
-            <a href="${scoreUrl}" target="_blank" rel="noopener noreferrer" class="preview-box" ${!isDrive ? `data-pdf-url="${scoreUrl}"` : ""}>
-              <div class="preview-placeholder">${isDrive ? "Google Drive PDF" : "Loading Preview..."}</div>
-            </a>
-            <div class="song-info">
-              <span class="song-title">${title}</span>
-              <a class="btn" href="${scoreUrl}" target="_blank" rel="noopener noreferrer">Open Score</a>
-            </div>
-          `;
-          list.appendChild(div);
-
-          if (!isDrive) {
-            thumbnailObserver.observe(div.querySelector(".preview-box"));
-          }
-        });
-      } catch (error) {
-        list.innerHTML = '<div class="status">Waiting for first PDF upload to generate the catalog...</div>';
-      }
-    }
-
-    function filterSongs() {
-      const query = document.getElementById("search").value.toLowerCase().trim();
-      const cards = document.querySelectorAll("#song-list .song");
-      let visibleCount = 0;
-
-      cards.forEach(card => {
-        const title = card.querySelector(".song-title").textContent.toLowerCase();
-        const match = title.includes(query);
-        card.style.display = match ? "" : "none";
-        if (match) visibleCount++;
-      });
-
-      let emptyMsg = document.getElementById("no-results");
-      if (cards.length > 0 && visibleCount === 0) {
-        if (!emptyMsg) {
-          emptyMsg = document.createElement("div");
-          emptyMsg.id = "no-results";
-          emptyMsg.className = "status";
-          emptyMsg.textContent = "No matching scores found.";
-          document.getElementById("song-list").appendChild(emptyMsg);
-        }
-      } else if (emptyMsg) {
-        emptyMsg.remove();
-      }
-    }
-
-    window.addEventListener("DOMContentLoaded", loadSheets);
-  </script>
-
-</body>
-</html>
+        <button id="btn-list" class="toggle-btn" onclick="setView('list
