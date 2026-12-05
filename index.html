@@ -333,33 +333,33 @@
 
     .page-frame {
       width: 100%;
-      aspect-ratio: 8.5 / 11;
-      max-height: calc(94vh - 96px);
+      min-height: 75vh;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       background: #1f080c;
       border: 1px solid rgba(212, 175, 55, 0.25);
       border-radius: 6px;
-      padding: 8px;
+      padding: 10px;
       flex-shrink: 0;
+      overflow: visible;
     }
 
     .page-frame canvas {
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
       height: auto;
       background: #fffdf9;
       border-radius: 3px;
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      transition: width 0.15s ease;
     }
 
     .drive-frame-wrap {
       width: 100%;
       height: 100%;
-      overflow: hidden;
+      overflow: auto;
       border-radius: 6px;
+      display: flex;
+      justify-content: center;
     }
 
     .drive-frame-wrap iframe {
@@ -421,6 +421,7 @@
 
     let currentScore = { url: "", title: "", isDrive: false };
     let currentZoom = 1.0;
+    let loadedPdfDoc = null;
 
     const thumbnailObserver = new IntersectionObserver(
       entries => {
@@ -478,20 +479,33 @@
       }
     }
 
-    function updateZoomLabel() {
+    function updateZoomDisplay() {
       document.getElementById("zoomLabel").textContent = `${Math.round(currentZoom * 100)}%`;
+
+      const canvases = document.querySelectorAll("#modalBody .page-frame canvas");
+      canvases.forEach(canvas => {
+        const baseWidth = Number(canvas.dataset.baseWidth || 560);
+        canvas.style.width = `${Math.round(baseWidth * currentZoom)}px`;
+        canvas.style.maxWidth = "none";
+      });
+
+      const driveFrame = document.querySelector("#modalBody .drive-frame-wrap iframe");
+      if (driveFrame) {
+        driveFrame.style.transform = `scale(${currentZoom})`;
+      }
     }
 
     async function renderModalPages() {
       const modalBody = document.getElementById("modalBody");
-      updateZoomLabel();
+      updateZoomDisplay();
 
       if (currentScore.isDrive) {
         modalBody.innerHTML = `
           <div class="drive-frame-wrap">
-            <iframe src="${currentScore.url}" style="transform: scale(${currentZoom});" allow="autoplay"></iframe>
+            <iframe src="${currentScore.url}" allow="autoplay"></iframe>
           </div>
         `;
+        updateZoomDisplay();
         return;
       }
 
@@ -501,13 +515,19 @@
       }
 
       try {
-        const pdf = await pdfjsLib.getDocument(currentScore.url).promise;
+        if (!loadedPdfDoc) {
+          loadedPdfDoc = await pdfjsLib.getDocument(currentScore.url).promise;
+        }
         modalBody.innerHTML = "";
 
-        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-          const page = await pdf.getPage(pageNum);
-          const renderScale = 1.25 * currentZoom;
-          const viewport = page.getViewport({ scale: renderScale });
+        const containerWidth = Math.max(260, modalBody.clientWidth - 48);
+        const fitWidth = Math.min(containerWidth, 610);
+
+        for (let pageNum = 1; pageNum <= loadedPdfDoc.numPages; pageNum++) {
+          const page = await loadedPdfDoc.getPage(pageNum);
+          const unscaledViewport = page.getViewport({ scale: 1 });
+          const scale = (fitWidth / unscaledViewport.width) * 1.5;
+          const viewport = page.getViewport({ scale });
 
           const frame = document.createElement("div");
           frame.className = "page-frame";
@@ -516,6 +536,9 @@
           const ctx = canvas.getContext("2d");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
+          canvas.dataset.baseWidth = String(fitWidth);
+          canvas.style.width = `${Math.round(fitWidth * currentZoom)}px`;
+          canvas.style.maxWidth = "none";
 
           await page.render({ canvasContext: ctx, viewport }).promise;
           frame.appendChild(canvas);
@@ -527,18 +550,19 @@
     }
 
     function changeZoom(delta) {
-      currentZoom = Math.min(2.25, Math.max(0.75, Number((currentZoom + delta).toFixed(2))));
-      renderModalPages();
+      currentZoom = Math.min(2.25, Math.max(0.5, Number((currentZoom + delta).toFixed(2))));
+      updateZoomDisplay();
     }
 
     function resetZoom() {
       currentZoom = 1.0;
-      renderModalPages();
+      updateZoomDisplay();
     }
 
     async function openScoreModal(url, title, isDrive) {
       currentScore = { url, title, isDrive };
       currentZoom = 1.0;
+      loadedPdfDoc = null;
 
       const modal = document.getElementById("scoreModal");
       const modalTitle = document.getElementById("modalTitle");
@@ -554,6 +578,7 @@
     function closeScoreModal() {
       const modal = document.getElementById("scoreModal");
       const modalBody = document.getElementById("modalBody");
+      loadedPdfDoc = null;
       modal.style.display = "none";
       modalBody.innerHTML = "";
     }
