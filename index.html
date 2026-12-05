@@ -369,6 +369,24 @@
       transform-origin: top center;
       transition: transform 0.15s ease;
     }
+    footer.site-footer {
+      margin-top: 24px;
+      padding: 16px 12px 8px;
+      border-top: 1px solid rgba(212, 175, 55, 0.3);
+      text-align: center;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: rgba(243, 229, 171, 0.82);
+    }
+
+    footer.site-footer p {
+      margin: 4px 0;
+    }
+
+    .footer-notice {
+      color: var(--gold);
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -394,7 +412,10 @@
       <div class="status">Loading your repertoire...</div>
     </div>
   </div>
-
+<footer class="site-footer">
+      <p class="footer-notice">© 2026 Zander. Free for non-commercial use &amp; sharing. Resale prohibited.</p>
+      <p>Copyright is also reserved to the original owners/publishers.</p>
+    </footer>
   <!-- Portrait Score Viewer Modal -->
   <div id="scoreModal" onclick="handleBackdropClick(event)">
     <div class="modal-box">
