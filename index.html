@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sacred Music Library</title>
+  <title>Sheet Music Archive</title>
   <!-- PDF.js for automatic first-page thumbnails and multi-page modal viewing -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
@@ -164,13 +164,13 @@
       background: linear-gradient(135deg, var(--crimson-light), var(--crimson));
       color: var(--gold-light);
       border: 1px solid var(--gold);
-      padding: 11px 16px;
+      padding: 10px 14px;
       text-decoration: none;
       border-radius: 6px;
       font-family: 'Century Gothic', 'Futura', 'Trebuchet MS', sans-serif;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.5px;
       text-align: center;
       white-space: nowrap;
       cursor: pointer;
@@ -180,6 +180,11 @@
     .btn:hover {
       background: var(--gold);
       color: var(--bg-dark);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
     }
 
     /* GRID (ICON) LAYOUT — Bigger boxes, tighter gaps, full width */
@@ -257,14 +262,14 @@
       grid-column: 1 / -1;
     }
 
-    /* Modal Score Viewer */
+    /* Portrait Modal Score Viewer */
     #scoreModal {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.86);
       z-index: 999;
-      padding: 16px;
+      padding: 12px;
       align-items: center;
       justify-content: center;
     }
@@ -274,8 +279,8 @@
       border: 1px solid var(--gold);
       border-radius: 10px;
       width: 100%;
-      max-width: 980px;
-      height: 90vh;
+      max-width: 680px;
+      height: 94vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -285,40 +290,84 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 16px;
+      padding: 10px 14px;
       border-bottom: 1px solid rgba(212, 175, 55, 0.35);
-      gap: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     #modalTitle {
       font-weight: 700;
       color: var(--gold);
-      font-size: 1rem;
+      font-size: 0.95rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 260px;
+    }
+
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #zoomLabel {
+      min-width: 46px;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--gold-light);
     }
 
     #modalBody {
       flex: 1;
       overflow: auto;
       background: #140507;
-      padding: 16px;
+      padding: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
     }
 
-    #modalBody canvas {
+    .page-frame {
+      width: 100%;
+      aspect-ratio: 8.5 / 11;
+      max-height: calc(94vh - 96px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1f080c;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 6px;
+      padding: 8px;
+      flex-shrink: 0;
+    }
+
+    .page-frame canvas {
       max-width: 100%;
+      max-height: 100%;
+      width: auto;
       height: auto;
       background: #fffdf9;
-      border-radius: 4px;
+      border-radius: 3px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
     }
 
-    #modalBody iframe {
+    .drive-frame-wrap {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 6px;
+    }
+
+    .drive-frame-wrap iframe {
       width: 100%;
       height: 100%;
       border: none;
-      border-radius: 6px;
+      transform-origin: top center;
+      transition: transform 0.15s ease;
     }
   </style>
 </head>
@@ -326,8 +375,8 @@
 
   <div class="container">
     <header>
-      <h1>Sacred Music</h1>
-      <p class="subtitle">Digital Sacred Music Library</p>
+      <h1>Sheet Music Library</h1>
+      <p class="subtitle">Digital Score Collection</p>
     </header>
 
     <div class="controls">
@@ -346,12 +395,18 @@
     </div>
   </div>
 
-  <!-- In-Page Score Viewer Modal (added right before closing body) -->
+  <!-- Portrait Score Viewer Modal -->
   <div id="scoreModal" onclick="handleBackdropClick(event)">
     <div class="modal-box">
       <div class="modal-header">
         <span id="modalTitle">Score Preview</span>
-        <button type="button" class="btn" onclick="closeScoreModal()">Close</button>
+        <div class="zoom-controls">
+          <button type="button" class="btn btn-sm" onclick="changeZoom(-0.25)">-</button>
+          <span id="zoomLabel">100%</span>
+          <button type="button" class="btn btn-sm" onclick="changeZoom(0.25)">+</button>
+          <button type="button" class="btn btn-sm" onclick="resetZoom()">Reset</button>
+          <button type="button" class="btn btn-sm" onclick="closeScoreModal()">Close</button>
+        </div>
       </div>
       <div id="modalBody"></div>
     </div>
@@ -363,6 +418,9 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
+
+    let currentScore = { url: "", title: "", isDrive: false };
+    let currentZoom = 1.0;
 
     const thumbnailObserver = new IntersectionObserver(
       entries => {
@@ -420,17 +478,20 @@
       }
     }
 
-    async function openScoreModal(url, title, isDrive) {
-      const modal = document.getElementById("scoreModal");
-      const modalTitle = document.getElementById("modalTitle");
+    function updateZoomLabel() {
+      document.getElementById("zoomLabel").textContent = `${Math.round(currentZoom * 100)}%`;
+    }
+
+    async function renderModalPages() {
       const modalBody = document.getElementById("modalBody");
+      updateZoomLabel();
 
-      modalTitle.textContent = title;
-      modalBody.innerHTML = '<div class="status">Opening score...</div>';
-      modal.style.display = "flex";
-
-      if (isDrive) {
-        modalBody.innerHTML = `<iframe src="${url}" allow="autoplay"></iframe>`;
+      if (currentScore.isDrive) {
+        modalBody.innerHTML = `
+          <div class="drive-frame-wrap">
+            <iframe src="${currentScore.url}" style="transform: scale(${currentZoom});" allow="autoplay"></iframe>
+          </div>
+        `;
         return;
       }
 
@@ -440,22 +501,54 @@
       }
 
       try {
-        const pdf = await pdfjsLib.getDocument(url).promise;
+        const pdf = await pdfjsLib.getDocument(currentScore.url).promise;
         modalBody.innerHTML = "";
 
         for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
           const page = await pdf.getPage(pageNum);
-          const viewport = page.getViewport({ scale: 1.25 });
+          const renderScale = 1.25 * currentZoom;
+          const viewport = page.getViewport({ scale: renderScale });
+
+          const frame = document.createElement("div");
+          frame.className = "page-frame";
+
           const canvas = document.createElement("canvas");
           const ctx = canvas.getContext("2d");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
+
           await page.render({ canvasContext: ctx, viewport }).promise;
-          modalBody.appendChild(canvas);
+          frame.appendChild(canvas);
+          modalBody.appendChild(frame);
         }
       } catch (err) {
         modalBody.innerHTML = '<div class="status">Could not render this score.</div>';
       }
+    }
+
+    function changeZoom(delta) {
+      currentZoom = Math.min(2.25, Math.max(0.75, Number((currentZoom + delta).toFixed(2))));
+      renderModalPages();
+    }
+
+    function resetZoom() {
+      currentZoom = 1.0;
+      renderModalPages();
+    }
+
+    async function openScoreModal(url, title, isDrive) {
+      currentScore = { url, title, isDrive };
+      currentZoom = 1.0;
+
+      const modal = document.getElementById("scoreModal");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalBody = document.getElementById("modalBody");
+
+      modalTitle.textContent = title;
+      modalBody.innerHTML = '<div class="status">Opening score...</div>';
+      modal.style.display = "flex";
+
+      await renderModalPages();
     }
 
     function closeScoreModal() {
